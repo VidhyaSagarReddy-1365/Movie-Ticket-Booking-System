@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Repository
 public interface ShowRepository
@@ -17,4 +18,7 @@ public interface ShowRepository
 
     List<Show> findByTheatreIdAndShowDate(
             Long theatreId, LocalDate showDate);
+
+    boolean existsByTheatreIdAndShowDateAndShowTime(
+            Long theatreId, LocalDate showDate, LocalTime showTime);
 }
