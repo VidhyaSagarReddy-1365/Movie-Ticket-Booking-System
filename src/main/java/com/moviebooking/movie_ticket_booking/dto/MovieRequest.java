@@ -1,5 +1,7 @@
 package com.moviebooking.movie_ticket_booking.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -11,6 +13,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class MovieRequest {
 
     @NotBlank(message = "Title is required")
@@ -24,6 +27,7 @@ public class MovieRequest {
 
     @NotNull(message = "Duration is required")
     @Positive(message = "Duration must be positive")
+    @JsonAlias("durationMinutes")
     private Integer duration;
 
     @Size(max = 2000, message = "Description must not exceed 2000 characters")

@@ -25,6 +25,13 @@ public class ShowController {
         return ResponseEntity.status(HttpStatus.CREATED).body(showService.createShow(request));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<ShowResponse> updateShow(
+            @PathVariable Long id,
+            @Valid @RequestBody ShowRequest request) {
+        return ResponseEntity.ok(showService.updateShow(id, request));
+    }
+
     @GetMapping
     public ResponseEntity<List<ShowResponse>> getAllShows() {
         return ResponseEntity.ok(showService.getAllShows());

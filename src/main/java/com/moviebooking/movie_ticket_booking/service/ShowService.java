@@ -22,6 +22,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ShowService {
 
+    private static final int DEFAULT_ROWS = 3;
+    private static final int DEFAULT_SEATS_PER_ROW = 10;
+
     private final ShowRepository showRepository;
     private final SeatRepository seatRepository;
     private final BookingRepository bookingRepository;
@@ -41,6 +44,9 @@ public class ShowService {
 
         List<String> seatNumbers = seatService.resolveSeatNumbers(
                 request.getRows(), request.getSeatsPerRow(), request.getSeatNumbers());
+        if (seatNumbers.isEmpty()) {
+            seatNumbers = seatService.resolveSeatNumbers(DEFAULT_ROWS, DEFAULT_SEATS_PER_ROW, null);
+        }
 
         Show show = new Show();
         show.setMovie(movie);
@@ -49,11 +55,30 @@ public class ShowService {
         show.setShowTime(request.getShowTime());
 
         Show savedShow = showRepository.save(show);
-        if (!seatNumbers.isEmpty()) {
-            seatService.createSeatsForShow(savedShow, seatNumbers);
-        }
+        seatService.createSeatsForShow(savedShow, seatNumbers);
 
         return toResponse(savedShow);
+    }
+
+    @Transactional
+    public ShowResponse updateShow(Long id, ShowRequest request) {
+        Show show = showRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Show", id));
+
+        Movie movie = movieService.findMovieOrThrow(request.getMovieId());
+        Theatre theatre = theatreService.findTheatreOrThrow(request.getTheatreId());
+
+        if (showRepository.existsByTheatreIdAndShowDateAndShowTimeAndIdNot(
+                theatre.getId(), request.getShowDate(), request.getShowTime(), id)) {
+            throw new ConflictException("A show is already scheduled at this theatre, date, and time");
+        }
+
+        show.setMovie(movie);
+        show.setTheatre(theatre);
+        show.setShowDate(request.getShowDate());
+        show.setShowTime(request.getShowTime());
+
+        return toResponse(showRepository.save(show));
     }
 
     @Transactional(readOnly = true)

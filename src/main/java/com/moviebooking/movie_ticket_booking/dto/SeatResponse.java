@@ -15,4 +15,5 @@ public class SeatResponse {
     private Long showId;
     private String seatNumber;
     private boolean available;
+    private boolean booked;
 }

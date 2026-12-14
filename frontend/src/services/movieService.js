@@ -8,6 +8,8 @@ const DEFAULT_GRADIENT = ["#2b1d0e", "#7a1f2b"];
 function normalize(movie) {
   return {
     ...movie,
+    durationMinutes: movie.durationMinutes ?? movie.duration,
+    rating: movie.rating ?? 8.5,
     posterGradient: movie.posterGradient || DEFAULT_GRADIENT,
     posterEmoji: movie.posterEmoji || "🎬",
   };

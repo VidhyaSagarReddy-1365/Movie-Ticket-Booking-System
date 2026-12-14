@@ -82,6 +82,7 @@ public class MovieService {
                 .genre(movie.getGenre())
                 .language(movie.getLanguage())
                 .duration(movie.getDuration())
+                .durationMinutes(movie.getDuration())
                 .description(movie.getDescription())
                 .posterUrl(movie.getPosterUrl())
                 .build();

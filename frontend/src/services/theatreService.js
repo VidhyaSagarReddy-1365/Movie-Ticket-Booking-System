@@ -1,11 +1,25 @@
 import api, { USE_MOCK } from "./api";
 import { db, saveDb, respond, fail } from "../mocks/mockData";
 
+function normalize(theatre) {
+  if (theatre.city !== undefined) return theatre;
+  const parts = (theatre.location || "").split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return { ...theatre, location: parts.slice(0, -1).join(", "), city: parts[parts.length - 1] };
+  }
+  return { ...theatre, city: theatre.location || "" };
+}
+
+function toPayload(theatre) {
+  const combined = [theatre.location?.trim(), theatre.city?.trim()].filter(Boolean).join(", ");
+  return { ...theatre, location: combined || theatre.location };
+}
+
 /** GET /theatres */
 export async function getTheatres() {
   if (USE_MOCK) return respond(db.theatres);
   const { data } = await api.get("/theatres");
-  return data;
+  return data.map(normalize);
 }
 
 /** POST /theatres */
@@ -16,8 +30,8 @@ export async function createTheatre(theatre) {
     saveDb();
     return respond(created);
   }
-  const { data } = await api.post("/theatres", theatre);
-  return data;
+  const { data } = await api.post("/theatres", toPayload(theatre));
+  return normalize(data);
 }
 
 /** PUT /theatres/{id} */
@@ -29,8 +43,8 @@ export async function updateTheatre(id, theatre) {
     saveDb();
     return respond(db.theatres[index]);
   }
-  const { data } = await api.put(`/theatres/${id}`, theatre);
-  return data;
+  const { data } = await api.put(`/theatres/${id}`, toPayload(theatre));
+  return normalize(data);
 }
 
 /** DELETE /theatres/{id} (mock: also removes its shows) */

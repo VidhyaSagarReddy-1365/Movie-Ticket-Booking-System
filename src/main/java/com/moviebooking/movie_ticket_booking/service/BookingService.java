@@ -10,6 +10,7 @@ import com.moviebooking.movie_ticket_booking.entity.User;
 import com.moviebooking.movie_ticket_booking.enums.BookingStatus;
 import com.moviebooking.movie_ticket_booking.exception.BadRequestException;
 import com.moviebooking.movie_ticket_booking.exception.ConflictException;
+import com.moviebooking.movie_ticket_booking.exception.ForbiddenException;
 import com.moviebooking.movie_ticket_booking.exception.ResourceNotFoundException;
 import com.moviebooking.movie_ticket_booking.repository.BookingRepository;
 import com.moviebooking.movie_ticket_booking.repository.SeatRepository;
@@ -33,6 +34,9 @@ public class BookingService {
 
     @Transactional
     public BookingResponse createBooking(BookingRequest request) {
+        if (request.getUserId() == null) {
+            throw new BadRequestException("User id is required");
+        }
         User user = userService.findUserOrThrow(request.getUserId());
         Seat seat = lockAndValidateSeat(request.getSeatId());
 
@@ -45,6 +49,9 @@ public class BookingService {
 
     @Transactional
     public List<BookingResponse> createBulkBooking(BulkBookingRequest request) {
+        if (request.getUserId() == null) {
+            throw new BadRequestException("User id is required");
+        }
         User user = userService.findUserOrThrow(request.getUserId());
 
         Set<Long> uniqueIds = new HashSet<>(request.getSeatIds());
@@ -82,8 +89,17 @@ public class BookingService {
 
     @Transactional
     public BookingResponse cancelBooking(Long bookingId) {
+        return cancelBooking(bookingId, null, true);
+    }
+
+    @Transactional
+    public BookingResponse cancelBooking(Long bookingId, Long requesterId, boolean isAdmin) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", bookingId));
+
+        if (!isAdmin && requesterId != null && !booking.getUser().getId().equals(requesterId)) {
+            throw new ForbiddenException("You can only cancel your own bookings");
+        }
 
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             throw new BadRequestException("Booking is already cancelled");
@@ -104,6 +120,23 @@ public class BookingService {
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", id));
         return toResponse(booking);
+    }
+
+    @Transactional(readOnly = true)
+    public BookingResponse getBookingById(Long id, Long requesterId, boolean isAdmin) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking", id));
+        if (!isAdmin && requesterId != null && !booking.getUser().getId().equals(requesterId)) {
+            throw new ForbiddenException("You can only view your own bookings");
+        }
+        return toResponse(booking);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getAllBookings() {
+        return bookingRepository.findAll().stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -144,6 +177,7 @@ public class BookingService {
                 .id(booking.getId())
                 .userId(booking.getUser().getId())
                 .userName(booking.getUser().getName())
+                .userEmail(booking.getUser().getEmail())
                 .seatId(seat.getId())
                 .seatNumber(seat.getSeatNumber())
                 .showId(show.getId())

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
@@ -32,6 +33,8 @@ class MovieAndUserServiceTest {
     @Mock
     private BookingRepository bookingRepository;
     @Mock
+    private PasswordEncoder passwordEncoder;
+    @Mock
     private MovieRepository movieRepository;
     @Mock
     private ShowRepository showRepository;
@@ -43,8 +46,9 @@ class MovieAndUserServiceTest {
 
     @Test
     void createUser_normalizesEmailAndDefaultsRole() {
-        CreateUserRequest request = new CreateUserRequest("Bob", "Bob@Example.com", "pass123", null);
+        CreateUserRequest request = new CreateUserRequest("Bob", "Bob@Example.com", "pass1234", null);
         when(userRepository.existsByEmail("bob@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("pass1234")).thenReturn("$2a$12$encoded");
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             u.setId(1L);

@@ -2,7 +2,11 @@ import api, { USE_MOCK } from "./api";
 import { db, saveDb, respond, fail, showView } from "../mocks/mockData";
 
 /** Backend may send "14:00:00"; the UI works with "14:00". */
-const normalize = (show) => ({ ...show, showTime: show.showTime?.slice(0, 5) });
+const normalize = (show) => ({
+  ...show,
+  showTime: show.showTime?.slice(0, 5),
+  location: show.location ?? show.theatreLocation ?? "",
+});
 
 /** GET /shows/movie/{movieId} -> shows with theatre name/city, date and time */
 export async function getShowsByMovie(movieId) {

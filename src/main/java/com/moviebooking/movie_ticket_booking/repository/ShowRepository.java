@@ -21,4 +21,7 @@ public interface ShowRepository
 
     boolean existsByTheatreIdAndShowDateAndShowTime(
             Long theatreId, LocalDate showDate, LocalTime showTime);
+
+    boolean existsByTheatreIdAndShowDateAndShowTimeAndIdNot(
+            Long theatreId, LocalDate showDate, LocalTime showTime, Long id);
 }

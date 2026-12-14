@@ -16,6 +16,7 @@ public class MovieResponse {
     private String genre;
     private String language;
     private Integer duration;
+    private Integer durationMinutes;
     private String description;
     private String posterUrl;
 }

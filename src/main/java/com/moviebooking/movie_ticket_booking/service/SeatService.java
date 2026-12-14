@@ -115,6 +115,7 @@ public class SeatService {
                 .showId(seat.getShow().getId())
                 .seatNumber(seat.getSeatNumber())
                 .available(seat.isAvailable())
+                .booked(!seat.isAvailable())
                 .build();
     }
 }

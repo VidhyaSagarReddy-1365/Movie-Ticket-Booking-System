@@ -10,6 +10,7 @@ import com.moviebooking.movie_ticket_booking.exception.ResourceNotFoundException
 import com.moviebooking.movie_ticket_booking.repository.BookingRepository;
 import com.moviebooking.movie_ticket_booking.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
@@ -32,7 +34,7 @@ public class UserService {
         User user = new User();
         user.setName(request.getName().trim());
         user.setEmail(email);
-        user.setPassword(request.getPassword());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole(request.getRole() != null ? request.getRole() : Role.CUSTOMER);
 
         return toResponse(userRepository.save(user));

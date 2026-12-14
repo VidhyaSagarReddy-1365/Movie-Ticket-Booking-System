@@ -49,7 +49,7 @@ class BookingServiceTest {
 
     @BeforeEach
     void setUp() {
-        user = new User(1L, "Alice", "alice@example.com", "secret", Role.CUSTOMER);
+        user = new User(1L, "Alice", "alice@example.com", "secret", Role.CUSTOMER, null);
         Movie movie = new Movie(10L, "Inception", "Sci-Fi", "English", 148, "Dreams", null);
         Theatre theatre = new Theatre(20L, "PVR IMAX", "Downtown");
         show = new Show(30L, movie, theatre, LocalDate.of(2026, 12, 20), LocalTime.of(19, 30));

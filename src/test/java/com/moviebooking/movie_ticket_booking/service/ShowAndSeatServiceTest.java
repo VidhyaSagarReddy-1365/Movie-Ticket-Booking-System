@@ -86,6 +86,29 @@ class ShowAndSeatServiceTest {
     }
 
     @Test
+    void createShow_withoutSeatConfig_generatesDefault30Seats() {
+        LocalDate date = LocalDate.of(2026, 12, 26);
+        LocalTime time = LocalTime.of(21, 0);
+        ShowRequest request = new ShowRequest(1L, 2L, date, time, null, null, null);
+
+        when(movieService.findMovieOrThrow(1L)).thenReturn(movie);
+        when(theatreService.findTheatreOrThrow(2L)).thenReturn(theatre);
+        when(showRepository.existsByTheatreIdAndShowDateAndShowTime(2L, date, time)).thenReturn(false);
+        when(showRepository.save(any(Show.class))).thenAnswer(inv -> {
+            Show s = inv.getArgument(0);
+            s.setId(11L);
+            return s;
+        });
+        when(seatRepository.findByShowId(11L)).thenReturn(List.of());
+        when(seatRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+        ShowResponse response = showService.createShow(request);
+
+        assertEquals(11L, response.getId());
+        verify(seatRepository).saveAll(argThat(seats -> ((List<Seat>) seats).size() == 30));
+    }
+
+    @Test
     void createShow_duplicateSlot_throwsConflict() {
         LocalDate date = LocalDate.of(2026, 12, 25);
         LocalTime time = LocalTime.of(18, 0);

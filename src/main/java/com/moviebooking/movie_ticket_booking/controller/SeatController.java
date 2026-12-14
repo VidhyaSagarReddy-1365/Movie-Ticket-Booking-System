@@ -12,13 +12,12 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/shows/{showId}/seats")
 @RequiredArgsConstructor
 public class SeatController {
 
     private final SeatService seatService;
 
-    @PostMapping
+    @PostMapping("/api/shows/{showId}/seats")
     public ResponseEntity<List<SeatResponse>> addSeatsToShow(
             @PathVariable Long showId,
             @Valid @RequestBody CreateSeatsRequest request) {
@@ -26,7 +25,7 @@ public class SeatController {
                 .body(seatService.addSeatsToShow(showId, request));
     }
 
-    @GetMapping
+    @GetMapping({"/api/shows/{showId}/seats", "/api/seats/show/{showId}"})
     public ResponseEntity<List<SeatResponse>> getSeatsByShow(
             @PathVariable Long showId,
             @RequestParam(defaultValue = "false") boolean availableOnly) {
