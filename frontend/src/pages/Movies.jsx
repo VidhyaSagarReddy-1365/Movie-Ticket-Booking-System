@@ -12,16 +12,21 @@ export default function Movies() {
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("All");
 
-  const loadMovies = () => {
-    setLoading(true);
-    setError("");
+  const fetchMovies = () =>
     getMovies()
       .then(setMovies)
       .catch((err) => setError(getErrorMessage(err, "Could not load movies.")))
       .finally(() => setLoading(false));
-  };
 
-  useEffect(loadMovies, []);
+  useEffect(() => {
+    fetchMovies();
+  }, []);
+
+  const retry = () => {
+    setLoading(true);
+    setError("");
+    fetchMovies();
+  };
 
   // Genre chips are built from the data, so new genres show up automatically.
   const genres = useMemo(() => ["All", ...new Set(movies.map((m) => m.genre).filter(Boolean))], [movies]);
@@ -79,7 +84,7 @@ export default function Movies() {
           icon="📡"
           title="Projector trouble"
           text={error}
-          action={<button className="btn btn-outline" onClick={loadMovies}>Try again</button>}
+          action={<button className="btn btn-outline" onClick={retry}>Try again</button>}
         />
       ) : loading ? (
         <div className="movie-grid">

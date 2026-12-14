@@ -3,7 +3,7 @@ import AdminLayout from "../../components/AdminLayout";
 import Modal, { ConfirmModal } from "../../components/Modal";
 import Toast from "../../components/Toast";
 import StateMessage from "../../components/StateMessage";
-import { posterStyle, formatDuration } from "../../components/MovieCard";
+import { posterStyle, formatDuration } from "../../utils/format";
 import { getMovies, createMovie, updateMovie, deleteMovie } from "../../services/movieService";
 import { getErrorMessage } from "../../services/api";
 

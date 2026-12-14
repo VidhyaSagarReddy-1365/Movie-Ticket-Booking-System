@@ -1,16 +1,6 @@
 import { Link } from "react-router-dom";
+import { posterStyle, formatDuration } from "../utils/format";
 import "../styles/movies.css";
-
-/** Builds the CSS background for a movie's poster from its two gradient colours. */
-export function posterStyle(movie) {
-  const [from, to] = movie.posterGradient;
-  return { background: `linear-gradient(160deg, ${from} 0%, ${to} 100%)` };
-}
-
-export function formatDuration(minutes) {
-  if (!minutes) return "";
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-}
 
 /** Tall 2:3 poster card. Hover lifts it and reveals "Book Now". */
 export default function MovieCard({ movie, index = 0 }) {

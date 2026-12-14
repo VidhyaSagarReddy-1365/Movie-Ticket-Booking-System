@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { posterStyle, formatDuration } from "../components/MovieCard";
+import { posterStyle, formatDuration } from "../utils/format";
 import StateMessage from "../components/StateMessage";
 import { getMovieById } from "../services/movieService";
 import { getErrorMessage } from "../services/api";
@@ -12,17 +12,15 @@ export default function MovieDetails() {
   const navigate = useNavigate();
   const { isLoggedIn, isAdmin } = useAuth();
 
-  const [movie, setMovie] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // result remembers which id it belongs to, so a new id shows the loader again
+  const [result, setResult] = useState({ id: null, movie: null, error: "" });
+  const loading = result.id !== id;
+  const { movie, error } = result;
 
   useEffect(() => {
-    setLoading(true);
-    setError("");
     getMovieById(id)
-      .then(setMovie)
-      .catch((err) => setError(getErrorMessage(err, "Could not load this movie.")))
-      .finally(() => setLoading(false));
+      .then((data) => setResult({ id, movie: data, error: "" }))
+      .catch((err) => setResult({ id, movie: null, error: getErrorMessage(err, "Could not load this movie.") }));
   }, [id]);
 
   const handleBook = () => {

@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { posterStyle } from "../components/MovieCard";
 import StateMessage from "../components/StateMessage";
 import { getMovieById } from "../services/movieService";
 import { getShowsByMovie } from "../services/showService";
 import { getErrorMessage } from "../services/api";
-import { datePillParts, formatTime, isPastShow, todayISO } from "../utils/format";
+import { datePillParts, formatTime, isPastShow, todayISO, posterStyle } from "../utils/format";
 import "../styles/shows.css";
 
 /** Group a flat list of shows into [{ theatreId, theatreName, location, shows: [...] }]. */

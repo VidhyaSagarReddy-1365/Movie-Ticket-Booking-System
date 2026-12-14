@@ -49,3 +49,15 @@ export function todayISO() {
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+/** 169 -> "2h 49m" */
+export function formatDuration(minutes) {
+  if (!minutes) return "";
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+/** CSS background for a movie poster built from its two gradient colours. */
+export function posterStyle(movie) {
+  const [from, to] = movie.posterGradient || ["#2b1d0e", "#7a1f2b"];
+  return { background: `linear-gradient(160deg, ${from} 0%, ${to} 100%)` };
+}

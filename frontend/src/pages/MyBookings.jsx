@@ -20,7 +20,6 @@ export default function MyBookings() {
   const [toast, setToast] = useState({ message: "", type: "success" });
 
   const loadBookings = useCallback(() => {
-    setError("");
     return getMyBookings()
       .then(setBookings)
       .catch((err) => setError(getErrorMessage(err, "Could not load your bookings.")))
@@ -72,7 +71,7 @@ export default function MyBookings() {
         </div>
       ) : error ? (
         <StateMessage icon="📡" title="Couldn't load bookings" text={error}
-          action={<button className="btn btn-outline" onClick={loadBookings}>Try again</button>} />
+          action={<button className="btn btn-outline" onClick={() => { setLoading(true); setError(""); loadBookings(); }}>Try again</button>} />
       ) : bookings.length === 0 ? (
         <StateMessage icon="🎟️" title="No bookings yet" text="Your tickets will show up here once you book a show."
           action={<Link to="/movies" className="btn btn-primary">Find a movie</Link>} />
