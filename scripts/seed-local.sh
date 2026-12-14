@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Seed a LOCAL MovieBook backend with demo data through the real REST API.
-# Safe to re-run: existing users, movies, theatres and shows are skipped.
+# Safe to re-run: existing users, movies, theatres and shows are skipped, never duplicated.
 #
-# Usage:  scripts/seed-local.sh
+# Usage:  scripts/seed-local.sh            # add whatever is missing
+#         scripts/seed-local.sh --reset    # first EMPTY all MovieBook tables (local DB only)
 # Env:    API   (default http://localhost:8081/api)
-#         PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD for promoting the admin with psql
+#         PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD for psql
 #         (defaults: localhost 5433 moviebook moviebook; the password is read from
 #          src/main/resources/application-local.properties if PGPASSWORD is unset)
-# Needs:  curl, jq, psql
+# Needs:  curl, jq, psql, and the backend running.
+#
+# Movies, genres, durations and descriptions below are SAMPLE DATA that admins can edit.
 set -euo pipefail
 
 API="${API:-http://localhost:8081/api}"
@@ -18,76 +21,106 @@ if [[ -z "${PGPASSWORD:-}" && -f "$LOCAL_PROPS" ]]; then
 fi
 export PGPASSWORD
 PSQL="$(command -v psql || echo /opt/homebrew/opt/postgresql@16/bin/psql)"
+sql() { "$PSQL" -w -q -v ON_ERROR_STOP=1 -c "$1"; }
 
 # Demo accounts (local demo data only, not real credentials)
 CUSTOMER_EMAIL="rahul@test.com";  CUSTOMER_PASSWORD="Customer@123"
 ADMIN_EMAIL="admin@test.com";     ADMIN_PASSWORD="Admin@1234"
 
-post() { curl -s -o /dev/null -w "%{http_code}" -X POST "$API$1" -H "Content-Type: application/json" -d "$2"; }
+if [[ "${1:-}" == "--reset" ]]; then
+  if [[ "$PGHOST" != "localhost" && "$PGHOST" != "127.0.0.1" ]]; then
+    echo "Refusing to reset a non-local database ($PGHOST)." >&2
+    exit 1
+  fi
+  echo "== Reset: emptying all MovieBook tables in $PGDATABASE on $PGHOST:$PGPORT"
+  sql "TRUNCATE bookings, seats, shows, movies, theatres, users RESTART IDENTITY CASCADE;"
+fi
 
-register() {
-  local code
-  code=$(post /auth/register "{\"name\":\"$1\",\"email\":\"$2\",\"password\":\"$3\"}")
-  echo "register $2 -> HTTP $code (409 = already exists)"
-}
+json() { curl -s -H "Content-Type: application/json" "$@"; }
+status() { curl -s -o /dev/null -w "%{http_code}" -H "Content-Type: application/json" "$@"; }
 
 echo "== Users"
-register "Rahul Sharma" "$CUSTOMER_EMAIL" "$CUSTOMER_PASSWORD"
-register "Admin" "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
-"$PSQL" -w -q -c "UPDATE users SET role='ADMIN' WHERE email='$ADMIN_EMAIL';"
-echo "promoted $ADMIN_EMAIL to ADMIN"
-
-echo "== Movies"
-create_movie() { # title genre language duration description
-  local id
-  id=$(curl -s "$API/movies" | jq -r --arg t "$1" '.[] | select(.title==$t) | .id' | head -1)
-  if [[ -z "$id" ]]; then
-    id=$(curl -s -X POST "$API/movies" -H "Content-Type: application/json" \
-      -d "$(jq -n --arg t "$1" --arg g "$2" --arg l "$3" --argjson d "$4" --arg desc "$5" \
-        '{title:$t, genre:$g, language:$l, duration:$d, description:$desc}')" | jq -r .id)
-    echo "created movie $1 (id $id)" >&2
-  else
-    echo "movie $1 exists (id $id)" >&2
-  fi
-  echo "$id"
-}
-M1=$(create_movie "Interstellar" "Sci-Fi" "English" 169 "A team of explorers travels through a wormhole in space to ensure humanity's survival.")
-M2=$(create_movie "The Dark Knight" "Action" "English" 152 "Batman faces the Joker, a criminal mastermind who wants to plunge Gotham into anarchy.")
-M3=$(create_movie "Parasite" "Thriller" "Korean" 132 "Greed and class discrimination threaten the bond between two very different families.")
+for user in "Rahul Sharma|$CUSTOMER_EMAIL|$CUSTOMER_PASSWORD" "Admin|$ADMIN_EMAIL|$ADMIN_PASSWORD"; do
+  IFS='|' read -r name email password <<<"$user"
+  code=$(status -X POST "$API/auth/register" -d "$(jq -n --arg n "$name" --arg e "$email" --arg p "$password" '{name:$n,email:$e,password:$p}')")
+  echo "register $email -> HTTP $code (201 created, 409 already exists)"
+done
+sql "UPDATE users SET role='ADMIN' WHERE email='$ADMIN_EMAIL';"
+TOKEN=$(json -X POST "$API/auth/login" -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" | jq -r '.token // empty')
+[[ -n "$TOKEN" ]] || { echo "Admin login failed" >&2; exit 1; }
+AUTH=(-H "Authorization: Bearer $TOKEN")
+echo "logged in as admin $ADMIN_EMAIL"
 
 echo "== Theatres"
-create_theatre() { # name location
+theatre_id() { # name location -> id (created if missing)
   local id
-  id=$(curl -s "$API/theatres" | jq -r --arg n "$1" '.[] | select(.name==$n) | .id' | head -1)
+  id=$(json "$API/theatres" | jq -r --arg n "$1" '.[] | select(.name==$n) | .id' | head -1)
   if [[ -z "$id" ]]; then
-    id=$(curl -s -X POST "$API/theatres" -H "Content-Type: application/json" \
-      -d "$(jq -n --arg n "$1" --arg l "$2" '{name:$n, location:$l}')" | jq -r .id)
+    id=$(json "${AUTH[@]}" -X POST "$API/theatres" -d "$(jq -n --arg n "$1" --arg l "$2" '{name:$n,location:$l}')" | jq -r .id)
     echo "created theatre $1 (id $id)" >&2
-  else
-    echo "theatre $1 exists (id $id)" >&2
   fi
   echo "$id"
 }
-T1=$(create_theatre "PVR Nexus Mall" "Kukatpally, Hyderabad")
-T2=$(create_theatre "INOX GVK One" "Banjara Hills, Hyderabad")
+PVR=$(theatre_id "PVR Nexus Mall" "Kukatpally, Hyderabad")
+INOX=$(theatre_id "INOX GVK One" "Banjara Hills, Hyderabad")
+CINEPOLIS=$(theatre_id "Cinepolis Mantra Mall" "Attapur, Hyderabad")
+echo "theatres: PVR=$PVR INOX=$INOX Cinepolis=$CINEPOLIS"
 
-echo "== Shows (next 3 days, 30 seats each: rows A-C x 10)"
-MOVIES=("$M1" "$M2" "$M3")
-SLOTS=("10:00" "13:00" "15:30" "18:00" "21:00" "22:30")
-created=0; skipped=0
+echo "== Movies"
+movie_id() { # title genre language duration description -> id (created if missing)
+  local id
+  id=$(json "$API/movies" | jq -r --arg t "$1" '.[] | select(.title==$t) | .id' | head -1)
+  if [[ -z "$id" ]]; then
+    id=$(json "${AUTH[@]}" -X POST "$API/movies" -d "$(jq -n --arg t "$1" --arg g "$2" --arg l "$3" --argjson d "$4" --arg desc "$5" \
+      '{title:$t, genre:$g, language:$l, duration:$d, description:$desc}')" | jq -r .id)
+    echo "created movie $1 (id $id)" >&2
+  fi
+  echo "$id"
+}
+AVENGERS=$(movie_id "Avengers: Doomsday" "Action/Sci-Fi" "English" 150 \
+  "A scattered team of heroes must find a way to stand together again when a powerful enemy threatens every world they protect.")
+DUNE3=$(movie_id "Dune: Part Three" "Sci-Fi/Adventure" "English" 160 \
+  "The desert saga moves into a new chapter as old alliances crack and the struggle for a vast empire reaches its next generation.")
+VRUSHAKARMA=$(movie_id "Vrushakarma" "Action/Thriller" "Telugu" 145 \
+  "A determined outsider is drawn into a dangerous fight over land, loyalty and revenge in a town that has learned to live in fear.")
+INTERSTELLAR=$(movie_id "Interstellar" "Sci-Fi" "English" 169 \
+  "A team of explorers travels through a wormhole in space to ensure humanity's survival.")
+DARK_KNIGHT=$(movie_id "The Dark Knight" "Action" "English" 152 \
+  "Batman faces the Joker, a criminal mastermind who wants to plunge Gotham into anarchy.")
+PARASITE=$(movie_id "Parasite" "Thriller" "Korean" 132 \
+  "Greed and class discrimination threaten the bond between two very different families.")
+
+echo "== Shows (today and the next 2 days; the backend gives every show 30 seats A1-C10)"
+# The three new releases get the standard slots, one theatre each (a theatre can run one show per slot).
+# The older titles run at other times so nothing clashes.
+SCHEDULE=(
+  "$AVENGERS|$PVR|10:00 14:00 18:00 21:30"
+  "$DUNE3|$INOX|10:00 14:00 18:00 21:30"
+  "$VRUSHAKARMA|$CINEPOLIS|10:00 14:00 18:00 21:30"
+  "$INTERSTELLAR|$PVR|12:00 16:00"
+  "$DARK_KNIGHT|$INOX|12:00 16:00"
+  "$PARASITE|$CINEPOLIS|12:00 16:00"
+)
+created=0; existed=0; past=0
 for day in 0 1 2; do
   date=$(date -v+"${day}"d +%F 2>/dev/null || date -d "+$day day" +%F)
-  for theatre in "$T1" "$T2"; do
-    for i in 0 1 2; do
-      for slot in "${SLOTS[$((i * 2))]}" "${SLOTS[$((i * 2 + 1))]}"; do
-        code=$(post /shows "{\"movieId\":${MOVIES[$i]},\"theatreId\":$theatre,\"showDate\":\"$date\",\"showTime\":\"$slot\",\"rows\":3,\"seatsPerRow\":10}")
-        if [[ "$code" == "201" ]]; then created=$((created + 1)); else skipped=$((skipped + 1)); fi
-      done
+  for entry in "${SCHEDULE[@]}"; do
+    IFS='|' read -r movie theatre times <<<"$entry"
+    for time in $times; do
+      code=$(status "${AUTH[@]}" -X POST "$API/shows" \
+        -d "{\"movieId\":$movie,\"theatreId\":$theatre,\"showDate\":\"$date\",\"showTime\":\"$time\"}")
+      case "$code" in
+        201) created=$((created + 1)) ;;
+        409) existed=$((existed + 1)) ;;
+        400) past=$((past + 1)) ;;   # slot already started today
+        *) echo "unexpected HTTP $code for movie $movie theatre $theatre $date $time" >&2 ;;
+      esac
     done
   done
 done
-echo "shows created: $created, skipped (already existed): $skipped"
+echo "shows created: $created, already existed: $existed, skipped (time already passed today): $past"
 
 echo "== Check: every show has 30 seats"
-curl -s "$API/shows" | jq -r '.[] | select(.totalSeats != 30) | "show \(.id) has \(.totalSeats) seats"' | grep . \
-  && echo "WARNING: some shows do not have 30 seats" || echo "OK: all shows have 30 seats"
+bad=$(json "$API/shows" | jq '[.[] | select(.totalSeats != 30)] | length')
+total=$(json "$API/shows" | jq 'length')
+if [[ "$bad" == "0" ]]; then echo "OK: all $total shows have 30 seats"; else echo "WARNING: $bad of $total shows do not have 30 seats"; fi
