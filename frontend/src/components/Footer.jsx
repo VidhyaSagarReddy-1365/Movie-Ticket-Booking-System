@@ -1,3 +1,12 @@
+import "../styles/footer.css";
+
 export default function Footer() {
-  return <div className="container">Footer</div>;
+  return (
+    <footer className="footer">
+      <p>
+        <strong>Movie<span>Book</span></strong> · Book your favourite seat in seconds
+      </p>
+      <p>© {new Date().getFullYear()} MovieBook. All rights reserved.</p>
+    </footer>
+  );
 }
