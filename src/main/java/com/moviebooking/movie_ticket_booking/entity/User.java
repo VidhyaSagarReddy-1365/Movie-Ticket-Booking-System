@@ -3,6 +3,7 @@ package com.moviebooking.movie_ticket_booking.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import com.moviebooking.movie_ticket_booking.enums.Role;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -28,4 +29,14 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role = Role.CUSTOMER;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    public void setCreatedAt() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 }
