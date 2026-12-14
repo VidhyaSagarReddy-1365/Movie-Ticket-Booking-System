@@ -1,5 +1,5 @@
-import { createContext, useContext, useState } from "react";
-import { setAuthToken } from "../services/api";
+import { createContext, useContext, useEffect, useState } from "react";
+import { setAuthToken, setUnauthorizedHandler } from "../services/api";
 
 const AuthContext = createContext(null);
 const KEY = "moviebook_auth";
@@ -31,6 +31,15 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem(KEY);
     setAuth(null);
   };
+
+  // If the backend rejects our token, drop the session; protected pages then redirect to /login.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setAuthToken(null);
+      sessionStorage.removeItem(KEY);
+      setAuth(null);
+    });
+  }, []);
 
   return (
     <AuthContext.Provider
