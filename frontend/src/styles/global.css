@@ -221,6 +221,22 @@ select.input { cursor: pointer; }
   color: var(--text);
 }
 
+/* ---------- Filter chips (toggle buttons) ---------- */
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-chip {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.filter-chip:hover { color: var(--text); border-color: var(--gold); }
+.filter-chip.active { background: var(--gold); border-color: var(--gold); color: #1d1305; box-shadow: 0 0 18px var(--gold-glow); }
+
 /* ---------- Modal ---------- */
 .modal-backdrop {
   position: fixed;
