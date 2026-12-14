@@ -56,7 +56,7 @@ public class MovieService {
     public void deleteMovie(Long id) {
         Movie movie = findMovieOrThrow(id);
         if (!showRepository.findByMovieId(id).isEmpty()) {
-            throw new ConflictException("Cannot delete movie with existing shows");
+            throw new ConflictException("Cannot delete a movie that still has shows. Delete its shows first.");
         }
         movieRepository.delete(movie);
     }

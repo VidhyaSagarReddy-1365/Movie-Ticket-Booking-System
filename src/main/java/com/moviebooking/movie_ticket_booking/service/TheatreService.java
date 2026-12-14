@@ -52,7 +52,7 @@ public class TheatreService {
     public void deleteTheatre(Long id) {
         Theatre theatre = findTheatreOrThrow(id);
         if (!showRepository.findByTheatreId(id).isEmpty()) {
-            throw new ConflictException("Cannot delete theatre with existing shows");
+            throw new ConflictException("Cannot delete a theatre that still has shows. Delete its shows first.");
         }
         theatreRepository.delete(theatre);
     }

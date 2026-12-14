@@ -20,4 +20,6 @@ public interface BookingRepository
             Long seatId, BookingStatus status);
 
     boolean existsBySeatShowId(Long showId);
+
+    boolean existsBySeatShowIdAndStatus(Long showId, BookingStatus status);
 }

@@ -47,6 +47,11 @@ public class ShowController {
         return ResponseEntity.ok(showService.getShowsByTheatre(theatreId, date));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<ShowResponse> updateShow(@PathVariable Long id, @Valid @RequestBody ShowRequest request) {
+        return ResponseEntity.ok(showService.updateShow(id, request));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteShow(@PathVariable Long id) {
         showService.deleteShow(id);
