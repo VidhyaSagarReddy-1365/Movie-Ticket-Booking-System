@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local Spring profile override (contains a local DB password)
+src/main/resources/application-local.properties
