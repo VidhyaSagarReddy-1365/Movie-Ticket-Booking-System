@@ -99,6 +99,16 @@ public class BookingService {
         return toResponse(bookingRepository.save(booking));
     }
 
+    /** Every booking (admin view), newest first, optionally filtered by status. */
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getAllBookings(BookingStatus status) {
+        return bookingRepository.findAll().stream()
+                .filter(b -> status == null || b.getStatus() == status)
+                .sorted(java.util.Comparator.comparing(Booking::getId).reversed())
+                .map(this::toResponse)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public BookingResponse getBookingById(Long id) {
         Booking booking = bookingRepository.findById(id)
@@ -144,6 +154,7 @@ public class BookingService {
                 .id(booking.getId())
                 .userId(booking.getUser().getId())
                 .userName(booking.getUser().getName())
+                .userEmail(booking.getUser().getEmail())
                 .seatId(seat.getId())
                 .seatNumber(seat.getSeatNumber())
                 .showId(show.getId())
