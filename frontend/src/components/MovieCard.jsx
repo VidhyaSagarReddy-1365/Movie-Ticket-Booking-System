@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { posterStyle, formatDuration } from "../utils/format";
+import { posterStyle, formatDuration, hasPosterImage } from "../utils/format";
 import "../styles/movies.css";
 
 /** Tall 2:3 poster card. Hover lifts it and reveals "Book Now". */
@@ -13,7 +13,7 @@ export default function MovieCard({ movie, index = 0 }) {
     >
       <div className="poster" style={posterStyle(movie)}>
         {movie.rating != null && <span className="poster-rating">★ {movie.rating}</span>}
-        <span className="poster-emoji" aria-hidden="true">{movie.posterEmoji}</span>
+        {!hasPosterImage(movie) && <span className="poster-emoji" aria-hidden="true">{movie.posterEmoji}</span>}
         <span className="poster-title">{movie.title}</span>
         <div className="poster-overlay">
           <span className="btn btn-primary btn-sm">Book Now</span>

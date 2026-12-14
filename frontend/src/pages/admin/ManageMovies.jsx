@@ -9,7 +9,7 @@ import { getErrorMessage, USE_MOCK } from "../../services/api";
 
 const EMPTY_FORM = {
   title: "", genre: "", language: "English", durationMinutes: "", rating: "",
-  description: "", posterEmoji: "🎬", gradientFrom: "#2b1d0e", gradientTo: "#7a1f2b",
+  description: "", posterUrl: "", posterEmoji: "🎬", gradientFrom: "#2b1d0e", gradientTo: "#7a1f2b",
 };
 
 function validate(form) {
@@ -21,6 +21,8 @@ function validate(form) {
   const rating = Number(form.rating);
   // Rating is optional (the real backend does not store it yet)
   if (form.rating !== "" && (rating < 0 || rating > 10)) errors.rating = "Rating must be between 0 and 10.";
+  if (form.description.length > 2000) errors.description = "Description must be at most 2000 characters.";
+  if (form.posterUrl.trim() && !/^https?:\/\/\S+$/i.test(form.posterUrl.trim())) errors.posterUrl = "Poster URL must start with http:// or https://";
   return errors;
 }
 
@@ -59,6 +61,7 @@ export default function ManageMovies() {
             ...EMPTY_FORM,
             ...movie,
             rating: movie.rating ?? "",
+            posterUrl: movie.posterUrl ?? "",
             description: movie.description ?? "",
             gradientFrom: movie.posterGradient?.[0] || EMPTY_FORM.gradientFrom,
             gradientTo: movie.posterGradient?.[1] || EMPTY_FORM.gradientTo,
@@ -85,6 +88,7 @@ export default function ManageMovies() {
       durationMinutes: Number(form.durationMinutes),
       rating: form.rating === "" ? null : Number(form.rating),
       description: form.description.trim(),
+      posterUrl: form.posterUrl.trim() || null,
       posterEmoji: form.posterEmoji || "🎬",
       posterGradient: [form.gradientFrom, form.gradientTo],
     };
@@ -111,6 +115,8 @@ export default function ManageMovies() {
       setToDelete(null);
       await load();
     } catch (err) {
+      // e.g. 409 "Cannot delete ... Delete its shows first." from the backend
+      setToDelete(null);
       setToast({ message: getErrorMessage(err, "Could not delete the movie."), type: "error" });
     } finally {
       setDeleting(false);
@@ -202,8 +208,11 @@ export default function ManageMovies() {
             </div>
             <div className="form-group">
               <label htmlFor="movie-description">Description</label>
-              <textarea id="movie-description" name="description" className="input" value={form.description} onChange={handleChange} />
+              <textarea id="movie-description" name="description" className={`input ${errors.description ? "invalid" : ""}`}
+                value={form.description} onChange={handleChange} maxLength={2000} />
+              {errors.description && <span className="field-error">{errors.description}</span>}
             </div>
+            {input("posterUrl", "Poster URL (optional)", { type: "url", placeholder: "https://example.com/poster.jpg" })}
             {USE_MOCK && (
               <div className="form-row">
                 {input("posterEmoji", "Poster emoji", { maxLength: 4 })}
@@ -233,7 +242,7 @@ export default function ManageMovies() {
       {toDelete && (
         <ConfirmModal
           title="Delete movie?"
-          message={`"${toDelete.title}" and all of its shows will be removed. This cannot be undone.`}
+          message={`"${toDelete.title}" will be removed. Movies that still have shows cannot be deleted: delete their shows first.`}
           confirmLabel="Delete movie"
           cancelLabel="Cancel"
           loading={deleting}

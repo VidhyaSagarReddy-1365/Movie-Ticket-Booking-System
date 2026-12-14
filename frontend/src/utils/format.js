@@ -59,5 +59,12 @@ export function formatDuration(minutes) {
 /** CSS background for a movie poster built from its two gradient colours. */
 export function posterStyle(movie) {
   const [from, to] = movie.posterGradient || ["#2b1d0e", "#7a1f2b"];
-  return { background: `linear-gradient(160deg, ${from} 0%, ${to} 100%)` };
+  const gradient = `linear-gradient(160deg, ${from} 0%, ${to} 100%)`;
+  // A poster URL (http/https only) is drawn over the gradient; the gradient shows if it fails to load.
+  if (hasPosterImage(movie)) {
+    return { background: `url("${encodeURI(movie.posterUrl)}") center / cover no-repeat, ${gradient}` };
+  }
+  return { background: gradient };
 }
+
+export const hasPosterImage = (movie) => /^https?:\/\//i.test(movie?.posterUrl || "");

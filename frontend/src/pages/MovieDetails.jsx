@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { posterStyle, formatDuration } from "../utils/format";
+import { posterStyle, formatDuration, hasPosterImage } from "../utils/format";
 import StateMessage from "../components/StateMessage";
 import { getMovieById } from "../services/movieService";
 import { getErrorMessage } from "../services/api";
@@ -67,7 +67,7 @@ export default function MovieDetails() {
       <div className="container details-inner">
         <div className="poster" style={posterStyle(movie)}>
           {movie.rating != null && <span className="poster-rating">★ {movie.rating}</span>}
-          <span className="poster-emoji" aria-hidden="true">{movie.posterEmoji}</span>
+          {!hasPosterImage(movie) && <span className="poster-emoji" aria-hidden="true">{movie.posterEmoji}</span>}
           <span className="poster-title">{movie.title}</span>
         </div>
 
