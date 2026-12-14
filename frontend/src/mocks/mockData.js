@@ -187,7 +187,7 @@ export function bookingView(booking) {
   const movie = show && db.movies.find((m) => m.id === show.movieId);
   return {
     ...booking,
-    ...(show ? showView(show) : {}),
+    ...(show ? showView(show) : { movieTitle: "Removed show", theatreName: "—" }),
     id: booking.id,
     posterGradient: movie?.posterGradient,
     posterEmoji: movie?.posterEmoji,
