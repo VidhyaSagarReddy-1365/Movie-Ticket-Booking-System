@@ -25,7 +25,7 @@ export default function App() {
   return (
     <>
       <Navbar />
-      <main style={{ minHeight: "70vh" }}>
+      <main className="app-main">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />

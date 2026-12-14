@@ -11,14 +11,18 @@ export default function Navbar() {
     navigate("/");
   };
 
+  const displayName = user?.name || user?.email || "";
+
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <Link to="/" className="logo">
-          Movie<span>Book</span>
+        <Link to="/" className="logo" aria-label="MovieBook home">
+          <span className="logo-mark" aria-hidden="true">🎬</span>
+          MOVIE<span>BOOK</span>
         </Link>
 
-        <nav className="nav-links">
+        <nav className="nav-links" aria-label="Main navigation">
+          <NavLink to="/" end>Home</NavLink>
           <NavLink to="/movies">Movies</NavLink>
           {isLoggedIn && !isAdmin && <NavLink to="/my-bookings">My Bookings</NavLink>}
           {isAdmin && <NavLink to="/admin">Admin Panel</NavLink>}
@@ -27,15 +31,23 @@ export default function Navbar() {
         <div className="nav-actions">
           {isLoggedIn ? (
             <>
-              <span className="nav-user">Hi, {user.name || user.email}</span>
-              <button className="btn btn-outline" onClick={handleLogout}>
+              <div className="nav-user">
+                <span className="avatar" aria-hidden="true">
+                  {displayName.charAt(0).toUpperCase()}
+                </span>
+                <span className="nav-user-text">
+                  {displayName}
+                  {isAdmin && <div className="role-tag">ADMIN</div>}
+                </span>
+              </div>
+              <button className="btn btn-outline btn-sm" onClick={handleLogout}>
                 Logout
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="btn btn-outline">Login</Link>
-              <Link to="/register" className="btn btn-primary">Register</Link>
+              <Link to="/login" className="btn btn-ghost btn-sm">Login</Link>
+              <Link to="/register" className="btn btn-primary btn-sm">Sign up</Link>
             </>
           )}
         </div>
