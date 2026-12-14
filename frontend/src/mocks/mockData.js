@@ -9,7 +9,7 @@
  * It resets automatically on a new day (so show dates stay current).
  */
 
-const STORAGE_KEY = "moviebook_mock_db_v1";
+const STORAGE_KEY = "moviebook_mock_db_v2"; // bump when the seed data changes
 export const TICKET_PRICE = 150;
 export const SHOW_TIMES = ["10:00", "14:00", "18:00", "21:30"];
 export const SEAT_ROWS = ["A", "B", "C"];
@@ -40,6 +40,16 @@ const movies = [
   { id: 8, title: "Across the Spider-Verse", genre: "Animation", language: "English", durationMinutes: 140, rating: 8.6,
     description: "Miles Morales is catapulted across the Multiverse, where he meets a team of Spider-People.",
     posterGradient: ["#ff0080", "#3a1c71"], posterEmoji: "🕷️" },
+  // New releases. Genre, duration and description are sample data the admin can edit; no rating yet.
+  { id: 9, title: "Avengers: Doomsday", genre: "Action/Sci-Fi", language: "English", durationMinutes: 150, rating: null,
+    description: "A scattered team of heroes must find a way to stand together again when a powerful enemy threatens every world they protect.",
+    posterGradient: ["#b31217", "#1a1a40"], posterEmoji: "🛡️" },
+  { id: 10, title: "Dune: Part Three", genre: "Sci-Fi/Adventure", language: "English", durationMinutes: 160, rating: null,
+    description: "The desert saga moves into a new chapter as old alliances crack and the struggle for a vast empire reaches its next generation.",
+    posterGradient: ["#e0a458", "#3b1f0b"], posterEmoji: "🌪️" },
+  { id: 11, title: "Vrushakarma", genre: "Action/Thriller", language: "Telugu", durationMinutes: 145, rating: null,
+    description: "A determined outsider is drawn into a dangerous fight over land, loyalty and revenge in a town that has learned to live in fear.",
+    posterGradient: ["#ff512f", "#2b0a0a"], posterEmoji: "🔥" },
 ];
 
 const theatres = [
@@ -75,6 +85,7 @@ function buildInitialDb() {
   const shows = buildShows();
   const db = {
     createdOn: dateFromToday(0),
+    seededShowCount: shows.length,
     movies: structuredClone(movies),
     theatres: structuredClone(theatres),
     shows,
@@ -83,7 +94,7 @@ function buildInitialDb() {
       { id: 2, name: "Admin", email: "admin@test.com", role: "ADMIN" },
     ],
     bookings: [],
-    nextIds: { movie: 9, theatre: 4, show: shows.length + 1, user: 3, booking: 1 },
+    nextIds: { movie: 12, theatre: 4, show: shows.length + 1, user: 3, booking: 1 },
   };
 
   // A few starter bookings for Rahul so "My Bookings" and admin views are not empty.
@@ -135,8 +146,9 @@ export function seatIdFor(showId, seatNumber) {
   return showId * 100 + row * SEATS_PER_ROW + num;
 }
 
+/** A few seats look "taken" on the seeded demo shows; shows an admin creates start fully free. */
 function isPreBooked(showId, index) {
-  return (showId * 7 + index * 13) % 9 === 0;
+  return showId <= (db.seededShowCount ?? 0) && (showId * 7 + index * 13) % 9 === 0;
 }
 
 export function seatsForShow(showId) {
