@@ -22,7 +22,8 @@ function normalize(movie) {
     durationMinutes: movie.durationMinutes ?? movie.duration,
     rating: movie.rating ?? null,
     posterGradient: movie.posterGradient || GRADIENTS[(movie.id ?? 0) % GRADIENTS.length],
-    posterEmoji: movie.posterEmoji || GENRE_EMOJI[(movie.genre || "").toLowerCase()] || "🎬",
+    // "Action/Sci-Fi" -> look up "action"
+    posterEmoji: movie.posterEmoji || GENRE_EMOJI[(movie.genre || "").split("/")[0].trim().toLowerCase()] || "🎬",
   };
 }
 
@@ -82,11 +83,13 @@ export async function updateMovie(id, movie) {
   return normalize(data);
 }
 
-/** DELETE /movies/{id} (mock: also removes its shows, like a cascade) */
+/** DELETE /movies/{id}: refused (409) while the movie still has shows, in both modes. */
 export async function deleteMovie(id) {
   if (USE_MOCK) {
+    if (db.shows.some((s) => s.movieId === id)) {
+      return fail(409, "Cannot delete a movie that still has shows. Delete its shows first.");
+    }
     db.movies = db.movies.filter((m) => m.id !== id);
-    db.shows = db.shows.filter((s) => s.movieId !== id);
     saveDb();
     return respond(null);
   }

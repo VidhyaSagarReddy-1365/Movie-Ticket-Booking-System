@@ -51,11 +51,13 @@ export async function updateTheatre(id, theatre) {
   return normalize(data);
 }
 
-/** DELETE /theatres/{id} (mock: also removes its shows) */
+/** DELETE /theatres/{id}: refused (409) while the theatre still has shows, in both modes. */
 export async function deleteTheatre(id) {
   if (USE_MOCK) {
+    if (db.shows.some((s) => s.theatreId === id)) {
+      return fail(409, "Cannot delete a theatre that still has shows. Delete its shows first.");
+    }
     db.theatres = db.theatres.filter((t) => t.id !== id);
-    db.shows = db.shows.filter((s) => s.theatreId !== id);
     saveDb();
     return respond(null);
   }

@@ -119,12 +119,6 @@ export async function cancelBooking(id) {
 /** GET /bookings (admin: every booking) */
 export async function getAllBookings() {
   if (USE_MOCK) return respond(db.bookings.map(bookingView).sort((a, b) => b.id - a.id));
-  // There is no GET /bookings endpoint, so collect each user's bookings.
-  const { data: users } = await api.get("/users");
-  const perUser = await Promise.all(
-    users.map((u) =>
-      api.get(`/bookings/user/${u.id}`).then(({ data }) => data.map((b) => normalize({ ...b, userEmail: u.email })))
-    )
-  );
-  return perUser.flat().sort((a, b) => b.id - a.id);
+  const { data } = await api.get("/bookings");
+  return data.map(normalize).sort((a, b) => b.id - a.id);
 }
