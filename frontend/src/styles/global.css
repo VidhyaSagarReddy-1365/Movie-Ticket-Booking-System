@@ -1,0 +1,49 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root {
+  --bg: #0b0b12;
+  --surface: #14141f;
+  --surface-2: #1c1c2b;
+  --border: #2a2a3d;
+  --text: #f4f4f8;
+  --muted: #9a9ab0;
+  --primary: #e63946;
+  --primary-hover: #ff4d5a;
+  --accent: #ffb703;
+  --success: #2ecc71;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Inter", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+a { color: inherit; text-decoration: none; }
+.container { max-width: 1160px; margin: 0 auto; padding: 24px 20px; }
+
+.btn {
+  display: inline-block; padding: 10px 20px; border-radius: 10px;
+  border: 1px solid transparent; font: 600 0.95rem "Inter", sans-serif;
+  cursor: pointer; transition: 0.2s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+.btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.input {
+  width: 100%; padding: 12px 14px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 10px; color: var(--text); font: inherit;
+}
+.input:focus { outline: none; border-color: var(--primary); }
+.error { color: var(--primary-hover); font-size: 0.875rem; margin-top: 4px; }
+.badge { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+.badge-success { background: rgba(46,204,113,.15); color: var(--success); }
+.badge-danger { background: rgba(230,57,70,.15); color: var(--primary-hover); }

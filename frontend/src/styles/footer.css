@@ -1,0 +1,7 @@
+.footer {
+    margin-top: 60px; border-top: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); text-align: center;
+    padding: 28px 20px; font-size: 0.9rem;
+  }
+  .footer strong { color: var(--text); }
+  .footer span { color: var(--primary); }
