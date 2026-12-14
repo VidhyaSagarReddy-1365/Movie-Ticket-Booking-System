@@ -1,0 +1,117 @@
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 78vh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 80px 20px 120px;
+}
+/* Two moving spotlight beams behind the headline */
+.hero-beam {
+  position: absolute;
+  top: -30%;
+  width: 46vw;
+  height: 140%;
+  filter: blur(50px);
+  opacity: 0.5;
+  pointer-events: none;
+  transform-origin: top center;
+}
+.hero-beam.left {
+  left: 8%;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 160deg, rgba(245, 185, 74, 0.55) 180deg, transparent 200deg);
+  animation: sweep-left 9s ease-in-out infinite alternate;
+}
+.hero-beam.right {
+  right: 8%;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 160deg, rgba(215, 38, 61, 0.5) 180deg, transparent 200deg);
+  animation: sweep-right 11s ease-in-out infinite alternate;
+}
+@keyframes sweep-left { from { transform: rotate(-18deg); } to { transform: rotate(14deg); } }
+@keyframes sweep-right { from { transform: rotate(18deg); } to { transform: rotate(-14deg); } }
+
+.hero-glow {
+  position: absolute;
+  bottom: -40%;
+  left: 50%;
+  width: 900px;
+  height: 500px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(245, 185, 74, 0.22), transparent 65%);
+  pointer-events: none;
+}
+
+.hero-content { position: relative; z-index: 1; max-width: 900px; }
+.hero h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(3.4rem, 11vw, 8.5rem);
+  line-height: 0.9;
+  letter-spacing: 2px;
+  margin: 18px 0 20px;
+  animation: rise 0.8s var(--ease) both;
+}
+.hero h1 .gold {
+  background: linear-gradient(90deg, var(--gold-soft), var(--gold), var(--crimson-soft), var(--gold));
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-pan 8s linear infinite;
+  filter: drop-shadow(0 0 30px rgba(245, 185, 74, 0.35));
+}
+@keyframes gradient-pan { to { background-position: 300% 0; } }
+.hero p { color: var(--muted); font-size: 1.12rem; max-width: 560px; margin: 0 auto 32px; animation: rise 0.8s 0.15s var(--ease) both; }
+.hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; animation: rise 0.8s 0.3s var(--ease) both; }
+.hero-stats { display: flex; justify-content: center; gap: 40px; margin-top: 48px; flex-wrap: wrap; animation: rise 0.8s 0.45s var(--ease) both; }
+.hero-stats strong { display: block; font-family: var(--font-display); font-size: 2.2rem; font-weight: 400; color: var(--gold); line-height: 1; }
+.hero-stats span { font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: var(--faint); }
+
+/* ---------- Marquee ---------- */
+.marquee {
+  position: relative;
+  margin-top: -60px;
+  z-index: 2;
+  overflow: hidden;
+  border-block: 1px solid rgba(245, 185, 74, 0.35);
+  background: linear-gradient(90deg, rgba(215, 38, 61, 0.15), rgba(245, 185, 74, 0.12), rgba(215, 38, 61, 0.15));
+  transform: rotate(-1.5deg) scale(1.03);
+  padding: 14px 0;
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 40s linear infinite;
+}
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee-item {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  letter-spacing: 2px;
+  padding: 0 26px;
+  white-space: nowrap;
+  color: var(--text);
+}
+.marquee-item::after { content: "✦"; color: var(--gold); margin-left: 52px; font-size: 1rem; vertical-align: middle; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ---------- Sections ---------- */
+.section { margin-top: 56px; }
+.section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.section-head .page-title { font-size: clamp(2rem, 4vw, 2.8rem); }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.step { position: relative; overflow: hidden; }
+.step-num { font-family: var(--font-display); font-size: 4rem; line-height: 1; color: rgba(245, 185, 74, 0.18); position: absolute; right: 16px; top: 8px; }
+.step h3 { font-size: 1.05rem; margin: 8px 0 6px; }
+.step p { color: var(--muted); font-size: 0.92rem; }
+.step-icon { font-size: 1.8rem; }
+
+@media (max-width: 760px) {
+  .hero { min-height: auto; padding: 60px 16px 100px; }
+  .hero-beam { width: 80vw; }
+  .steps { grid-template-columns: 1fr; }
+  .marquee-item { font-size: 1.3rem; }
+}
