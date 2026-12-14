@@ -5,6 +5,7 @@ import com.moviebooking.movie_ticket_booking.dto.UserResponse;
 import com.moviebooking.movie_ticket_booking.entity.User;
 import com.moviebooking.movie_ticket_booking.enums.Role;
 import com.moviebooking.movie_ticket_booking.repository.UserRepository;
+import com.moviebooking.movie_ticket_booking.security.AuthTokenService;
 import com.moviebooking.movie_ticket_booking.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -20,15 +21,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Minimal register/login endpoints used by the React frontend.
  *
- * NOTE: demo-level auth only. There is no Spring Security yet: the returned token
- * is an opaque random value that the backend does not verify, and passwords are
- * stored as plain text by UserService. Replace with Spring Security + JWT + BCrypt
- * before any real deployment.
+ * The returned token is signed by AuthTokenService and checked by AuthInterceptor
+ * (401 without a valid token, 403 for non-admins on admin endpoints).
+ * NOTE: passwords are still stored as plain text by UserService; switch to BCrypt
+ * (and ideally Spring Security) before any real deployment.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -37,6 +37,7 @@ public class AuthController {
 
     private final UserService userService;
     private final UserRepository userRepository;
+    private final AuthTokenService tokenService;
 
     public record RegisterRequest(
             @NotBlank(message = "Name is required") String name,
@@ -69,7 +70,7 @@ public class AuthController {
                     .body(Map.of("status", 401, "message", "Invalid email or password"));
         }
         User u = user.get();
-        String token = UUID.randomUUID().toString();
+        String token = tokenService.issue(u.getId(), u.getRole());
         return ResponseEntity.ok(new AuthResponse(token, "Bearer", u.getId(), u.getName(), u.getEmail(), u.getRole()));
     }
 }

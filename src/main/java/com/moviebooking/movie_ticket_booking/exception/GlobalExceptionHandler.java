@@ -61,6 +61,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(
             Exception ex, HttpServletRequest request) {
+        // Spring exceptions that already carry an HTTP status (403 from ResponseStatusException,
+        // 405 wrong method, 404 unknown path...) keep that status instead of becoming a 500.
+        if (ex instanceof org.springframework.web.ErrorResponse errorResponse) {
+            HttpStatus status = HttpStatus.valueOf(errorResponse.getStatusCode().value());
+            String detail = errorResponse.getBody().getDetail();
+            return buildResponse(status, detail != null ? detail : status.getReasonPhrase(), request, null);
+        }
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request, null);
     }
 
