@@ -1,4 +1,4 @@
-import api, { USE_MOCK, getAuthToken } from "./api";
+import api, { USE_MOCK, getAuthToken, getCurrentUserId } from "./api";
 import { db, saveDb, respond, fail, seatsForShow, bookingView, TICKET_PRICE } from "../mocks/mockData";
 
 export const SEAT_TAKEN_MESSAGE = "This seat was just booked by someone else. Please pick another seat.";
@@ -16,7 +16,7 @@ function normalize(b) {
     seatNumber: b.seatNumber ?? b.seat?.seatNumber,
     movieTitle: b.movieTitle ?? show.movie?.title ?? show.movieTitle,
     theatreName: b.theatreName ?? show.theatre?.name ?? show.theatreName,
-    city: b.city ?? show.theatre?.city ?? show.city ?? "",
+    city: b.city ?? show.theatre?.city ?? show.city ?? b.theatreLocation ?? "",
     showDate: b.showDate ?? show.showDate,
     showTime: (b.showTime ?? show.showTime ?? "").slice(0, 5),
     amount: b.amount ?? b.price ?? TICKET_PRICE,
@@ -38,11 +38,21 @@ export function isSeatTakenError(err) {
   return err?.response?.status === 409 || msg.includes("already booked");
 }
 
-/** GET /seats/show/{showId} -> [{id, seatNumber, booked}] (30 seats) */
+/** Real backend needs the logged-in user's id in paths and bodies. */
+function requireUserId() {
+  const userId = getCurrentUserId();
+  if (!userId) throw { response: { status: 401, data: { message: "Please log in again." } } };
+  return userId;
+}
+
+/**
+ * GET /shows/{showId}/seats -> [{id, showId, seatNumber, available}]
+ * The UI uses `booked`, so it is derived from `available`.
+ */
 export async function getSeatsByShow(showId) {
   if (USE_MOCK) return respond(seatsForShow(Number(showId)));
-  const { data } = await api.get(`/seats/show/${showId}`);
-  return data;
+  const { data } = await api.get(`/shows/${showId}/seats`);
+  return data.map((s) => ({ ...s, booked: s.booked ?? !s.available }));
 }
 
 /** POST /bookings {showId, seatId} — one seat per booking */
@@ -68,7 +78,8 @@ export async function createBooking({ showId, seatId }) {
     saveDb();
     return respond(bookingView(booking), 600);
   }
-  const { data } = await api.post("/bookings", { showId, seatId });
+  // Backend BookingRequest is {userId, seatId}; the seat already belongs to one show.
+  const { data } = await api.post("/bookings", { userId: requireUserId(), seatId });
   return normalize(data);
 }
 
@@ -79,7 +90,7 @@ export async function getMyBookings() {
     const mine = db.bookings.filter((b) => b.userId === userId).map(bookingView);
     return respond(mine.sort((a, b) => b.id - a.id));
   }
-  const { data } = await api.get("/bookings/my");
+  const { data } = await api.get(`/bookings/user/${requireUserId()}`);
   return data.map(normalize).sort((a, b) => b.id - a.id);
 }
 
@@ -101,13 +112,19 @@ export async function cancelBooking(id) {
     saveDb();
     return respond(bookingView(booking));
   }
-  const { data } = await api.put(`/bookings/${id}/cancel`);
-  return data;
+  const { data } = await api.patch(`/bookings/${id}/cancel`);
+  return normalize(data);
 }
 
 /** GET /bookings (admin: every booking) */
 export async function getAllBookings() {
   if (USE_MOCK) return respond(db.bookings.map(bookingView).sort((a, b) => b.id - a.id));
-  const { data } = await api.get("/bookings");
-  return data.map(normalize).sort((a, b) => b.id - a.id);
+  // There is no GET /bookings endpoint, so collect each user's bookings.
+  const { data: users } = await api.get("/users");
+  const perUser = await Promise.all(
+    users.map((u) =>
+      api.get(`/bookings/user/${u.id}`).then(({ data }) => data.map((b) => normalize({ ...b, userEmail: u.email })))
+    )
+  );
+  return perUser.flat().sort((a, b) => b.id - a.id);
 }

@@ -8,7 +8,7 @@ function loadAuth() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY));
     if (saved?.token) {
-      setAuthToken(saved.token);
+      setAuthToken(saved.token, saved.userId);
       return saved;
     }
   } catch {
@@ -21,7 +21,7 @@ export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(loadAuth);
 
   const login = (data) => {
-    setAuthToken(data.token);
+    setAuthToken(data.token, data.userId);
     sessionStorage.setItem(KEY, JSON.stringify(data));
     setAuth(data);
   };

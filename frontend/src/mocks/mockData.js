@@ -177,6 +177,8 @@ export function showView(show) {
     city: theatre?.city ?? "",
     location: theatre?.location ?? "",
     price: TICKET_PRICE,
+    totalSeats: SEAT_ROWS.length * SEATS_PER_ROW,
+    availableSeats: seatsForShow(show.id).filter((seat) => !seat.booked).length,
   };
 }
 

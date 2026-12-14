@@ -1,11 +1,29 @@
 import api, { USE_MOCK } from "./api";
 import { db, saveDb, respond, fail } from "../mocks/mockData";
 
+/**
+ * The backend has a single `location` string ("Kukatpally, Hyderabad").
+ * The UI shows area and city separately, so split on the last comma.
+ */
+export function splitLocation(fullLocation = "") {
+  const i = fullLocation.lastIndexOf(",");
+  if (i === -1) return { location: fullLocation.trim(), city: "" };
+  return { location: fullLocation.slice(0, i).trim(), city: fullLocation.slice(i + 1).trim() };
+}
+
+function normalize(theatre) {
+  if (theatre.city !== undefined) return theatre; // mock shape already has city
+  return { ...theatre, ...splitLocation(theatre.location) };
+}
+
+/** UI form -> backend TheatreRequest {name, location} */
+const toRequest = (t) => ({ name: t.name, location: [t.location, t.city].filter(Boolean).join(", ") });
+
 /** GET /theatres */
 export async function getTheatres() {
   if (USE_MOCK) return respond(db.theatres);
   const { data } = await api.get("/theatres");
-  return data;
+  return data.map(normalize);
 }
 
 /** POST /theatres */
@@ -16,8 +34,8 @@ export async function createTheatre(theatre) {
     saveDb();
     return respond(created);
   }
-  const { data } = await api.post("/theatres", theatre);
-  return data;
+  const { data } = await api.post("/theatres", toRequest(theatre));
+  return normalize(data);
 }
 
 /** PUT /theatres/{id} */
@@ -29,8 +47,8 @@ export async function updateTheatre(id, theatre) {
     saveDb();
     return respond(db.theatres[index]);
   }
-  const { data } = await api.put(`/theatres/${id}`, theatre);
-  return data;
+  const { data } = await api.put(`/theatres/${id}`, toRequest(theatre));
+  return normalize(data);
 }
 
 /** DELETE /theatres/{id} (mock: also removes its shows) */

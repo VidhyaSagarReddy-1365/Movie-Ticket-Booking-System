@@ -10,10 +10,14 @@ const api = axios.create({
 });
 
 let authToken = null;
-export const setAuthToken = (token) => {
+let currentUserId = null;
+/** Called by AuthContext on login/logout. userId is needed by the real booking endpoints. */
+export const setAuthToken = (token, userId = null) => {
   authToken = token;
+  currentUserId = token ? userId : null;
 };
 export const getAuthToken = () => authToken;
+export const getCurrentUserId = () => currentUserId;
 
 api.interceptors.request.use((config) => {
   if (authToken) config.headers.Authorization = `Bearer ${authToken}`;
@@ -30,6 +34,8 @@ export function getErrorMessage(err, fallback = "Something went wrong. Please tr
   if (!err?.response) return "Cannot reach the server. Is the backend running?";
   const data = err.response.data;
   if (typeof data === "string" && data.trim()) return data;
+  // Spring validation errors: {"message":"Validation failed","validationErrors":{"field":"msg"}}
+  if (data?.validationErrors) return Object.values(data.validationErrors).join(" ");
   return data?.message || data?.error || fallback;
 }
 

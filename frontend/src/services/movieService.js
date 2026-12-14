@@ -1,15 +1,40 @@
 import api, { USE_MOCK } from "./api";
 import { db, saveDb, respond, fail } from "../mocks/mockData";
 
-/** Fallback poster look for movies coming from a backend without poster fields. */
-const DEFAULT_GRADIENT = ["#2b1d0e", "#7a1f2b"];
+/* The backend stores no poster art, so every movie gets a stable gradient + emoji. */
+const GRADIENTS = [
+  ["#0f2027", "#2c5364"], ["#141e30", "#243b55"], ["#c79a4b", "#5b2c06"], ["#ff0080", "#3a1c71"],
+  ["#f12711", "#3a0b05"], ["#232526", "#7f5a83"], ["#00c6ff", "#0047ab"], ["#3d4e3a", "#11160f"],
+];
+const GENRE_EMOJI = {
+  "sci-fi": "🪐", action: "💥", thriller: "🔪", drama: "🎭", comedy: "😂", horror: "👻",
+  animation: "✨", adventure: "🧭", romance: "💘", fantasy: "🐉",
+};
 
-/** Make sure every movie has the fields the UI expects. */
+/**
+ * Map a movie from either backend shape to the one the UI uses.
+ * Backend: {id,title,genre,language,duration,description,posterUrl}
+ * UI:      {..., durationMinutes, rating (may be null), posterGradient, posterEmoji}
+ */
 function normalize(movie) {
   return {
     ...movie,
-    posterGradient: movie.posterGradient || DEFAULT_GRADIENT,
-    posterEmoji: movie.posterEmoji || "🎬",
+    durationMinutes: movie.durationMinutes ?? movie.duration,
+    rating: movie.rating ?? null,
+    posterGradient: movie.posterGradient || GRADIENTS[(movie.id ?? 0) % GRADIENTS.length],
+    posterEmoji: movie.posterEmoji || GENRE_EMOJI[(movie.genre || "").toLowerCase()] || "🎬",
+  };
+}
+
+/** UI form -> backend MovieRequest {title,genre,language,duration,description,posterUrl} */
+function toRequest(movie) {
+  return {
+    title: movie.title,
+    genre: movie.genre,
+    language: movie.language,
+    duration: movie.durationMinutes,
+    description: movie.description,
+    posterUrl: movie.posterUrl || null,
   };
 }
 
@@ -40,8 +65,8 @@ export async function createMovie(movie) {
     saveDb();
     return respond(created);
   }
-  const { data } = await api.post("/movies", movie);
-  return data;
+  const { data } = await api.post("/movies", toRequest(movie));
+  return normalize(data);
 }
 
 /** PUT /movies/{id} */
@@ -53,8 +78,8 @@ export async function updateMovie(id, movie) {
     saveDb();
     return respond(db.movies[index]);
   }
-  const { data } = await api.put(`/movies/${id}`, movie);
-  return data;
+  const { data } = await api.put(`/movies/${id}`, toRequest(movie));
+  return normalize(data);
 }
 
 /** DELETE /movies/{id} (mock: also removes its shows, like a cascade) */
