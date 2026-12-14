@@ -9,10 +9,10 @@ export default function MovieCard({ movie, index = 0 }) {
       to={`/movies/${movie.id}`}
       className="movie-card fade-up"
       style={{ animationDelay: `${Math.min(index, 8) * 0.05}s` }}
-      aria-label={`${movie.title}, ${movie.genre}, rated ${movie.rating}`}
+      aria-label={`${movie.title}, ${movie.genre}${movie.rating != null ? `, rated ${movie.rating}` : ""}`}
     >
       <div className="poster" style={posterStyle(movie)}>
-        <span className="poster-rating">★ {movie.rating}</span>
+        {movie.rating != null && <span className="poster-rating">★ {movie.rating}</span>}
         <span className="poster-emoji" aria-hidden="true">{movie.posterEmoji}</span>
         <span className="poster-title">{movie.title}</span>
         <div className="poster-overlay">

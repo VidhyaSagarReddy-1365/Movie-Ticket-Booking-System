@@ -66,7 +66,7 @@ export default function MovieDetails() {
       <div className="details-backdrop" style={posterStyle(movie)} aria-hidden="true" />
       <div className="container details-inner">
         <div className="poster" style={posterStyle(movie)}>
-          <span className="poster-rating">★ {movie.rating}</span>
+          {movie.rating != null && <span className="poster-rating">★ {movie.rating}</span>}
           <span className="poster-emoji" aria-hidden="true">{movie.posterEmoji}</span>
           <span className="poster-title">{movie.title}</span>
         </div>
@@ -75,7 +75,9 @@ export default function MovieDetails() {
           <Link to="/movies" className="back-link">← All movies</Link>
           <h1 className="details-title">{movie.title}</h1>
           <div className="details-meta">
-            <span className="rating" aria-label={`Rating ${movie.rating} out of 10`}>★ {movie.rating}/10</span>
+            {movie.rating != null && (
+              <span className="rating" aria-label={`Rating ${movie.rating} out of 10`}>★ {movie.rating}/10</span>
+            )}
             <span className="chip">{movie.genre}</span>
             <span className="chip">{movie.language}</span>
           </div>

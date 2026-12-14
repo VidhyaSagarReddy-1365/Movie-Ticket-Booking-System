@@ -5,7 +5,7 @@ import Toast from "../../components/Toast";
 import StateMessage from "../../components/StateMessage";
 import { posterStyle, formatDuration } from "../../utils/format";
 import { getMovies, createMovie, updateMovie, deleteMovie } from "../../services/movieService";
-import { getErrorMessage } from "../../services/api";
+import { getErrorMessage, USE_MOCK } from "../../services/api";
 
 const EMPTY_FORM = {
   title: "", genre: "", language: "English", durationMinutes: "", rating: "",
@@ -19,7 +19,8 @@ function validate(form) {
   if (!form.language.trim()) errors.language = "Language is required.";
   if (!(Number(form.durationMinutes) > 0)) errors.durationMinutes = "Enter a duration in minutes.";
   const rating = Number(form.rating);
-  if (form.rating === "" || rating < 0 || rating > 10) errors.rating = "Rating must be between 0 and 10.";
+  // Rating is optional (the real backend does not store it yet)
+  if (form.rating !== "" && (rating < 0 || rating > 10)) errors.rating = "Rating must be between 0 and 10.";
   return errors;
 }
 
@@ -57,6 +58,8 @@ export default function ManageMovies() {
         ? {
             ...EMPTY_FORM,
             ...movie,
+            rating: movie.rating ?? "",
+            description: movie.description ?? "",
             gradientFrom: movie.posterGradient?.[0] || EMPTY_FORM.gradientFrom,
             gradientTo: movie.posterGradient?.[1] || EMPTY_FORM.gradientTo,
           }
@@ -80,7 +83,7 @@ export default function ManageMovies() {
       genre: form.genre.trim(),
       language: form.language.trim(),
       durationMinutes: Number(form.durationMinutes),
-      rating: Number(form.rating),
+      rating: form.rating === "" ? null : Number(form.rating),
       description: form.description.trim(),
       posterEmoji: form.posterEmoji || "🎬",
       posterGradient: [form.gradientFrom, form.gradientTo],
@@ -166,7 +169,7 @@ export default function ManageMovies() {
                         <td><span className="chip">{m.genre}</span></td>
                         <td>{m.language}</td>
                         <td>{formatDuration(m.durationMinutes)}</td>
-                        <td style={{ color: "var(--gold)", fontWeight: 700 }}>★ {m.rating}</td>
+                        <td style={{ color: "var(--gold)", fontWeight: 700 }}>{m.rating != null ? `★ ${m.rating}` : "—"}</td>
                         <td>
                           <div className="cell-actions">
                             <button className="btn btn-ghost btn-sm" onClick={() => openForm(m)} aria-label={`Edit ${m.title}`}>Edit</button>
@@ -194,25 +197,28 @@ export default function ManageMovies() {
             </div>
             <div className="form-row">
               {input("durationMinutes", "Duration (minutes)", { type: "number", min: 1 })}
-              {input("rating", "Rating (0-10)", { type: "number", min: 0, max: 10, step: 0.1 })}
+              {/* rating and poster art exist only in mock mode: the backend has no columns for them */}
+              {USE_MOCK && input("rating", "Rating (0-10)", { type: "number", min: 0, max: 10, step: 0.1 })}
             </div>
             <div className="form-group">
               <label htmlFor="movie-description">Description</label>
               <textarea id="movie-description" name="description" className="input" value={form.description} onChange={handleChange} />
             </div>
-            <div className="form-row">
-              {input("posterEmoji", "Poster emoji", { maxLength: 4 })}
-              <div className="form-group">
-                <label>Poster colours</label>
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <input type="color" name="gradientFrom" value={form.gradientFrom} onChange={handleChange} aria-label="Gradient start colour" />
-                  <input type="color" name="gradientTo" value={form.gradientTo} onChange={handleChange} aria-label="Gradient end colour" />
-                  <span className="cell-thumb" style={{ background: `linear-gradient(160deg, ${form.gradientFrom}, ${form.gradientTo})` }} aria-hidden="true">
-                    {form.posterEmoji}
-                  </span>
+            {USE_MOCK && (
+              <div className="form-row">
+                {input("posterEmoji", "Poster emoji", { maxLength: 4 })}
+                <div className="form-group">
+                  <label>Poster colours</label>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <input type="color" name="gradientFrom" value={form.gradientFrom} onChange={handleChange} aria-label="Gradient start colour" />
+                    <input type="color" name="gradientTo" value={form.gradientTo} onChange={handleChange} aria-label="Gradient end colour" />
+                    <span className="cell-thumb" style={{ background: `linear-gradient(160deg, ${form.gradientFrom}, ${form.gradientTo})` }} aria-hidden="true">
+                      {form.posterEmoji}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
             <div className="modal-actions">
               <button type="button" className="btn btn-outline" onClick={() => setEditing(null)} disabled={saving}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
