@@ -80,6 +80,8 @@ export default function ManageTheatres() {
       setToDelete(null);
       await load();
     } catch (err) {
+      // e.g. 409 "Cannot delete ... Delete its shows first." from the backend
+      setToDelete(null);
       setToast({ message: getErrorMessage(err, "Could not delete the theatre."), type: "error" });
     } finally {
       setDeleting(false);
@@ -167,7 +169,7 @@ export default function ManageTheatres() {
       {toDelete && (
         <ConfirmModal
           title="Delete theatre?"
-          message={`${toDelete.name} and all of its shows will be removed. This cannot be undone.`}
+          message={`${toDelete.name} will be removed. Theatres that still have shows cannot be deleted: delete their shows first.`}
           confirmLabel="Delete theatre"
           cancelLabel="Cancel"
           loading={deleting}

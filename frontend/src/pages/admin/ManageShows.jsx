@@ -7,19 +7,39 @@ import { getAllShows, createShow, updateShow, deleteShow } from "../../services/
 import { getMovies } from "../../services/movieService";
 import { getTheatres } from "../../services/theatreService";
 import { getErrorMessage } from "../../services/api";
-import { formatDate, formatTime, todayISO } from "../../utils/format";
+import { formatDate, formatTime, todayISO, isPastShow } from "../../utils/format";
 
 const EMPTY_FORM = { movieId: "", theatreId: "", showDate: "", showTime: "18:00" };
 
-function validate(form, isNew) {
+/** Half-hour slots from 08:00 to 23:30 for the time dropdown. */
+const TIME_SLOTS = Array.from({ length: 32 }, (_, i) => {
+  const minutes = 8 * 60 + i * 30;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+});
+
+/** Today plus the next 13 days for the date dropdown. */
+function upcomingDates(count = 14) {
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+}
+
+function validate(form) {
   const errors = {};
   if (!form.movieId) errors.movieId = "Pick a movie.";
   if (!form.theatreId) errors.theatreId = "Pick a theatre.";
   if (!form.showDate) errors.showDate = "Pick a date.";
-  else if (isNew && form.showDate < todayISO()) errors.showDate = "The date cannot be in the past.";
   if (!form.showTime) errors.showTime = "Pick a time.";
+  if (form.showDate && form.showTime && isPastShow(form.showDate, form.showTime)) {
+    errors.showTime = "That date and time has already passed.";
+  }
   return errors;
 }
+
+/** Keep the value being edited in the list even if it is outside the usual options. */
+const withCurrent = (options, current) => (current && !options.includes(current) ? [current, ...options] : options);
 
 export default function ManageShows() {
   const [shows, setShows] = useState([]);
@@ -71,7 +91,7 @@ export default function ManageShows() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    const found = validate(form, !editing.id);
+    const found = validate(form);
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -103,6 +123,8 @@ export default function ManageShows() {
       setToDelete(null);
       await load();
     } catch (err) {
+      // e.g. 409 "Cannot delete ... Delete its shows first." from the backend
+      setToDelete(null);
       setToast({ message: getErrorMessage(err, "Could not delete the show."), type: "error" });
     } finally {
       setDeleting(false);
@@ -196,19 +218,10 @@ export default function ManageShows() {
             {select("movieId", "Movie", movies.map((m) => ({ id: m.id, label: m.title })))}
             {select("theatreId", "Theatre", theatres.map((t) => ({ id: t.id, label: `${t.name}, ${t.city}` })))}
             <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="show-showDate">Date</label>
-                <input id="show-showDate" type="date" name="showDate" min={editing.id ? undefined : todayISO()}
-                  className={`input ${errors.showDate ? "invalid" : ""}`} value={form.showDate} onChange={handleChange} />
-                {errors.showDate && <span className="field-error">{errors.showDate}</span>}
-              </div>
-              <div className="form-group">
-                <label htmlFor="show-showTime">Time</label>
-                <input id="show-showTime" type="time" name="showTime"
-                  className={`input ${errors.showTime ? "invalid" : ""}`} value={form.showTime} onChange={handleChange} />
-                {errors.showTime && <span className="field-error">{errors.showTime}</span>}
-              </div>
+              {select("showDate", "Date", withCurrent(upcomingDates(), form.showDate).map((d) => ({ id: d, label: formatDate(d) })))}
+              {select("showTime", "Time", withCurrent(TIME_SLOTS, form.showTime).map((t) => ({ id: t, label: formatTime(t) })))}
             </div>
+            <p className="cell-muted">Each new show gets 30 seats (rows A-C, 1-10). Shows with active bookings cannot be edited.</p>
             <div className="modal-actions">
               <button type="button" className="btn btn-outline" onClick={() => setEditing(null)} disabled={saving}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={saving}>

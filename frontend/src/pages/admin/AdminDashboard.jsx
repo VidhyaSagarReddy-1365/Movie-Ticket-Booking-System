@@ -8,7 +8,6 @@ import { getTheatres } from "../../services/theatreService";
 import { getAllShows } from "../../services/showService";
 import { getAllBookings } from "../../services/bookingService";
 import { getErrorMessage } from "../../services/api";
-import { todayISO } from "../../utils/format";
 
 export default function AdminDashboard() {
   const [data, setData] = useState(null);
@@ -34,8 +33,10 @@ export default function AdminDashboard() {
     ? [
         { label: "Movies", value: data.movies.length, icon: "🎬", to: "/admin/movies" },
         { label: "Theatres", value: data.theatres.length, icon: "🏛️", to: "/admin/theatres" },
-        { label: "Upcoming shows", value: data.shows.filter((s) => s.showDate >= todayISO()).length, icon: "🕖", to: "/admin/shows" },
-        { label: "Active bookings", value: confirmed.length, icon: "🎟️", to: "/admin/bookings" },
+        // Each count is the length of the same list its page shows, so the numbers always match.
+        { label: "Shows", value: data.shows.length, icon: "🕖", to: "/admin/shows" },
+        { label: "Bookings", value: data.bookings.length, icon: "🎟️", to: "/admin/bookings" },
+        { label: "Confirmed", value: confirmed.length, icon: "✅", to: "/admin/bookings" },
         { label: "Cancelled", value: data.bookings.length - confirmed.length, icon: "✖️", to: "/admin/bookings", danger: true },
         { label: "Revenue (Rs)", value: confirmed.reduce((sum, b) => sum + (b.amount || 150), 0), icon: "💰", to: "/admin/bookings" },
       ]
@@ -57,7 +58,7 @@ export default function AdminDashboard() {
                 <div className="stat-label">{s.label}</div>
               </Link>
             ))
-          : Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton" style={{ height: 130 }} />)}
+          : Array.from({ length: 7 }, (_, i) => <div key={i} className="skeleton" style={{ height: 130 }} />)}
       </div>
 
       <div className="panel">
