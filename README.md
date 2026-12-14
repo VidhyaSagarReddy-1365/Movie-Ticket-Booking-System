@@ -24,6 +24,11 @@ spring.datasource.password=<choose-a-password>
 spring.jpa.hibernate.ddl-auto=update
 # use 8080 unless something else already listens there
 server.port=8081
+# signs login tokens; any long random string (e.g. `openssl rand -hex 32`). If unset, tokens reset on every restart
+app.auth.secret=<random-string>
+# optional: create/promote this ADMIN account at startup
+app.seed.admin-email=admin@test.com
+app.seed.admin-password=Admin@1234
 ```
 
 Create `frontend/.env.local` (also git-ignored):
@@ -46,11 +51,19 @@ brew services start postgresql@16
 cd frontend && npm install && npm run dev -- --port 5174
 ```
 
-Seed demo data once the backend is up. The script is safe to re-run. It creates 3 movies, 2 theatres and 36 shows over the next 3 days, each show with 30 seats:
+Seed demo data once the backend is up. The script goes through the real API and is safe to re-run: nothing is duplicated.
 
 ```bash
-scripts/seed-local.sh            # API defaults to http://localhost:8081/api
+scripts/seed-local.sh            # add whatever is missing (API defaults to http://localhost:8081/api)
+scripts/seed-local.sh --reset    # first EMPTY all MovieBook tables (refuses non-local databases)
 ```
+
+It creates:
+- **3 theatres in Hyderabad:** PVR Nexus Mall, INOX GVK One and Cinepolis Mantra Mall.
+- **6 movies:** the new releases *Avengers: Doomsday* (English, Action/Sci-Fi), *Dune: Part Three* (English, Sci-Fi/Adventure) and *Vrushakarma* (Telugu, Action/Thriller), plus *Interstellar*, *The Dark Knight* and *Parasite*.
+- **Shows for today and the next 2 days.** Each new release plays in its own theatre at 10:00 AM, 02:00 PM, 06:00 PM and 09:30 PM. The older titles play at 12:00 PM and 04:00 PM. Slots that have already started today are skipped.
+
+The backend gives every show 30 seats (A1 to C10). Genres, durations and descriptions are **sample data** that an admin can edit in the app. The frontend mock data (`frontend/src/mocks/mockData.js`) contains the same new releases.
 
 Demo logins created by the seed script:
 
@@ -59,9 +72,25 @@ Demo logins created by the seed script:
 | Customer | rahul@test.com | Customer@123 |
 | Admin    | admin@test.com | Admin@1234   |
 
-The admin is a normal registered user whose `users.role` is set to `ADMIN` by the script, using psql.
+Admins use the normal login page. The backend decides the role, and admins land on `/admin`. The admin account is created by the seed script (register, then `UPDATE users SET role='ADMIN'`) or at startup by `AdminSeeder` when `app.seed.admin-*` is set.
 
-> **Auth is demo-level.** `POST /api/auth/login` returns a random token that the backend does not check, and passwords are stored as plain text. Admin-only pages are protected only in the frontend. Add Spring Security, JWT and BCrypt before any real deployment.
+**Access rules.** `POST /api/auth/login` returns a signed token (HMAC, 12 hours) that the backend checks on every request:
+
+| Request | Who |
+| --- | --- |
+| `/api/auth/**`, `GET` movies, theatres, shows and seats | anyone |
+| create, edit or delete movies, theatres and shows; `/api/users/**`; `GET /api/bookings` (all) | ADMIN only (403 for customers) |
+| other `/api/bookings/**` | logged-in user, own bookings only (admins: any) |
+
+A missing or invalid token gets **401**.
+
+**Safe deletes and edits.**
+- A movie or theatre that still has shows can't be deleted (409, "Delete its shows first").
+- A show with any bookings can't be deleted.
+- A show with confirmed bookings can't be edited.
+- New shows can't be in the past or reuse a theatre's date and time slot.
+
+> Passwords are still stored as plain text. Switch to BCrypt (ideally with Spring Security) before any real deployment.
 
 ## Frontend
 
